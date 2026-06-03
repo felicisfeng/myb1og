@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Quiet desk placeholder</title>
+  <desc id="desc">A minimal abstract desk scene in soft neutral colors.</desc>
+  <rect width="1200" height="720" fill="#f3f0ea"/>
+  <rect x="164" y="154" width="868" height="420" fill="#fbfaf7" stroke="#dfdbd2"/>
+  <path d="M245 470h710" stroke="#dfdbd2" stroke-width="2"/>
+  <rect x="260" y="246" width="278" height="170" fill="#e7e0d5"/>
+  <rect x="606" y="220" width="256" height="296" fill="#d8d2c7"/>
+  <circle cx="913" cy="260" r="36" fill="#a37d66" opacity=".72"/>
+  <path d="M305 304h184M305 342h138M642 284h178M642 326h132M642 368h164" stroke="#6d7068" stroke-width="6" stroke-linecap="round" opacity=".42"/>
+</svg>

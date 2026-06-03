@@ -1,0 +1,18 @@
+---
+title: "Server Components and Slow Pages"
+description: "为什么个人博客适合从服务端开始，把交互留给真正需要它的地方。"
+date: "2026-04-26"
+category: "Code"
+---
+
+Personal sites are often strongest when they are mostly still. Server Components make that stillness practical: Markdown is read on the server, sorted, rendered, and shipped with very little client JavaScript.
+
+## Keep the client small
+
+Only the theme toggle needs to hydrate in this template. Everything else can remain plain HTML, which is good for performance, search engines, and future maintenance.
+
+```ts
+export function getAllPosts() {
+  return posts.sort((a, b) => Number(new Date(b.date)) - Number(new Date(a.date)));
+}
+```
