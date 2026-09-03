@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypePrettyCode from "rehype-pretty-code";
@@ -55,6 +56,15 @@ export default async function WritingPage({ params }: Props) {
           <span>{post.category}</span>
           <time dateTime={post.date}>{post.formattedDate}</time>
           <span>{post.readingTime}</span>
+          {post.tags.map((tag) => (
+            <Link
+              key={tag}
+              href={`/tags/${encodeURIComponent(tag)}`}
+              className="underline-offset-4 transition-colors duration-300 ease-quiet hover:text-paper-ink hover:underline dark:hover:text-night-ink"
+            >
+              #{tag}
+            </Link>
+          ))}
         </div>
         <h1 className="text-balance text-4xl font-normal leading-[1.18] text-paper-ink sm:text-5xl dark:text-night-ink">
           {post.title}

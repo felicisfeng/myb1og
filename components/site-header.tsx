@@ -5,6 +5,7 @@ import { siteConfig } from "@/lib/site";
 const navItems = [
   { href: "/", label: "Home" },
   { href: "/archives", label: "Archives" },
+  { href: "/tags", label: "Tags" },
   { href: "/projects", label: "Projects" },
   { href: "/friends", label: "Friends" },
   { href: "/about", label: "About" },

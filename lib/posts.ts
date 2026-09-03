@@ -10,10 +10,15 @@ type Frontmatter = {
   description: string;
   date: string;
   category: string;
+  tags?: string[];
   draft?: boolean;
 };
 
-export type PostMeta = Frontmatter & {
+type NormalizedFrontmatter = Omit<Frontmatter, "tags"> & {
+  tags: string[];
+};
+
+export type PostMeta = NormalizedFrontmatter & {
   slug: string;
   formattedDate: string;
   readingTime: string;
@@ -29,6 +34,7 @@ function isValidFrontmatter(data: Record<string, unknown>): data is Frontmatter 
     typeof data.description === "string" &&
     typeof data.date === "string" &&
     typeof data.category === "string"
+    && (data.tags === undefined || (Array.isArray(data.tags) && data.tags.every((tag) => typeof tag === "string")))
   );
 }
 
@@ -63,6 +69,7 @@ export function getAllPosts(): PostMeta[] {
 
       return {
         ...data,
+        tags: data.tags ?? [],
         slug: getSlugFromFile(fileName),
         formattedDate: formatDate(data.date),
         readingTime: readingTime(content).text,
@@ -90,9 +97,28 @@ export function getPostBySlug(slug: string): Post | null {
 
   return {
     ...data,
+    tags: data.tags ?? [],
     slug,
     content,
     formattedDate: formatDate(data.date),
     readingTime: readingTime(content).text,
   };
+}
+
+export function getAllTags() {
+  const tagCounts = new Map<string, number>();
+
+  getAllPosts().forEach((post) => {
+    post.tags.forEach((tag) => {
+      tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+    });
+  });
+
+  return [...tagCounts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+}
+
+export function getPostsByTag(tag: string) {
+  return getAllPosts().filter((post) => post.tags.includes(tag));
 }
