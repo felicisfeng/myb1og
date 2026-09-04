@@ -5,15 +5,15 @@ import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypePrettyCode from "rehype-pretty-code";
 import remarkGfm from "remark-gfm";
 import { MdxComponents } from "@/components/mdx-components";
-import { getAllPosts, getPostBySlug } from "@/lib/posts";
+import { getAllPosts, getPostBySlug, getPostPath } from "@/lib/posts";
 import { siteConfig } from "@/lib/site";
 
 type Props = {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string[] }>;
 };
 
 export function generateStaticParams() {
-  return getAllPosts().map((post) => ({ slug: post.slug }));
+  return getAllPosts().map((post) => ({ slug: post.slug.split("/") }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -24,17 +24,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {};
   }
 
+  const postPath = getPostPath(post.slug);
+
   return {
     title: post.title,
     description: post.description,
     alternates: {
-      canonical: `/writing/${post.slug}`,
+      canonical: postPath,
     },
     openGraph: {
       title: post.title,
       description: post.description,
       type: "article",
-      url: `${siteConfig.url}/writing/${post.slug}`,
+      url: `${siteConfig.url}${postPath}`,
       publishedTime: post.date,
       authors: [siteConfig.author],
     },

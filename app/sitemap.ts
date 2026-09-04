@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllPosts } from "@/lib/posts";
+import { getAllPosts, getPostPath } from "@/lib/posts";
 import { siteConfig } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -9,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   const posts = getAllPosts().map((post) => ({
-    url: `${siteConfig.url}/writing/${post.slug}`,
+    url: `${siteConfig.url}${getPostPath(post.slug)}`,
     lastModified: new Date(post.date),
   }));
 

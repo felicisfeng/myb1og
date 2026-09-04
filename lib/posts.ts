@@ -46,8 +46,37 @@ function formatDate(date: string) {
   }).format(new Date(date));
 }
 
-function getSlugFromFile(fileName: string) {
-  return fileName.replace(/\.mdx?$/, "");
+function getPostFiles(directory = postsDirectory): string[] {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name);
+
+    if (entry.isDirectory()) {
+      return getPostFiles(entryPath);
+    }
+
+    return /\.mdx?$/.test(entry.name) ? [entryPath] : [];
+  });
+}
+
+function getSlugFromFile(filePath: string) {
+  return path
+    .relative(postsDirectory, filePath)
+    .replace(/\\/g, "/")
+    .replace(/\.mdx?$/, "");
+}
+
+function normalizeSlug(slug: string | string[]) {
+  const segments = (Array.isArray(slug) ? slug : slug.split("/")).filter(Boolean);
+
+  if (segments.length === 0 || segments.some((segment) => segment === "." || segment === "..")) {
+    return null;
+  }
+
+  return segments.join("/");
+}
+
+export function getPostPath(slug: string) {
+  return `/writing/${slug.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 export function getAllPosts(): PostMeta[] {
@@ -55,22 +84,19 @@ export function getAllPosts(): PostMeta[] {
     return [];
   }
 
-  return fs
-    .readdirSync(postsDirectory)
-    .filter((fileName) => /\.mdx?$/.test(fileName))
-    .map((fileName) => {
-      const filePath = path.join(postsDirectory, fileName);
+  return getPostFiles()
+    .map((filePath) => {
       const source = fs.readFileSync(filePath, "utf8");
       const { data, content } = matter(source);
 
       if (!isValidFrontmatter(data)) {
-        throw new Error(`Invalid frontmatter in ${fileName}`);
+        throw new Error(`Invalid frontmatter in ${path.relative(postsDirectory, filePath)}`);
       }
 
       return {
         ...data,
         tags: data.tags ?? [],
-        slug: getSlugFromFile(fileName),
+        slug: getSlugFromFile(filePath),
         formattedDate: formatDate(data.date),
         readingTime: readingTime(content).text,
       };
@@ -79,15 +105,19 @@ export function getAllPosts(): PostMeta[] {
     .sort((a, b) => Number(new Date(b.date)) - Number(new Date(a.date)));
 }
 
-export function getPostBySlug(slug: string): Post | null {
-  const candidates = [`${slug}.mdx`, `${slug}.md`];
-  const fileName = candidates.find((candidate) => fs.existsSync(path.join(postsDirectory, candidate)));
+export function getPostBySlug(slug: string | string[]): Post | null {
+  const normalizedSlug = normalizeSlug(slug);
 
-  if (!fileName) {
+  if (!normalizedSlug || !fs.existsSync(postsDirectory)) {
     return null;
   }
 
-  const filePath = path.join(postsDirectory, fileName);
+  const filePath = getPostFiles().find((file) => getSlugFromFile(file) === normalizedSlug);
+
+  if (!filePath) {
+    return null;
+  }
+
   const source = fs.readFileSync(filePath, "utf8");
   const { data, content } = matter(source);
 
@@ -98,7 +128,7 @@ export function getPostBySlug(slug: string): Post | null {
   return {
     ...data,
     tags: data.tags ?? [],
-    slug,
+    slug: normalizedSlug,
     content,
     formattedDate: formatDate(data.date),
     readingTime: readingTime(content).text,

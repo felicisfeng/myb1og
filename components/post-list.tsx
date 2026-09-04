@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { PostMeta } from "@/lib/posts";
+import { getPostPath, type PostMeta } from "@/lib/posts";
 
 type PostListProps = {
   posts: PostMeta[];
@@ -14,7 +14,7 @@ export function PostList({ posts }: PostListProps) {
               {String(index + 1).padStart(2, "0")}
             </span>
             <div>
-              <Link href={`/writing/${post.slug}`} className="group">
+              <Link href={getPostPath(post.slug)} className="group">
                 <h3 className="text-balance text-2xl font-normal leading-snug text-paper-ink transition-colors duration-300 ease-quiet group-hover:text-moss sm:text-3xl dark:text-night-ink dark:group-hover:text-night-soft">
                   {post.title}
                 </h3>
