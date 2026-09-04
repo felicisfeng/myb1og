@@ -11,11 +11,15 @@ type Frontmatter = {
   date: string;
   category: string;
   tags?: string[];
+  lang?: "zh" | "en";
+  updated?: string;
+  featured?: boolean;
   draft?: boolean;
 };
 
-type NormalizedFrontmatter = Omit<Frontmatter, "tags"> & {
+type NormalizedFrontmatter = Omit<Frontmatter, "tags" | "lang"> & {
   tags: string[];
+  lang: "zh" | "en";
 };
 
 export type PostMeta = NormalizedFrontmatter & {
@@ -33,8 +37,12 @@ function isValidFrontmatter(data: Record<string, unknown>): data is Frontmatter 
     typeof data.title === "string" &&
     typeof data.description === "string" &&
     typeof data.date === "string" &&
-    typeof data.category === "string"
-    && (data.tags === undefined || (Array.isArray(data.tags) && data.tags.every((tag) => typeof tag === "string")))
+    !Number.isNaN(Date.parse(data.date)) &&
+    typeof data.category === "string" &&
+    (data.tags === undefined || (Array.isArray(data.tags) && data.tags.every((tag) => typeof tag === "string"))) &&
+    (data.lang === undefined || data.lang === "zh" || data.lang === "en") &&
+    (data.updated === undefined || (typeof data.updated === "string" && !Number.isNaN(Date.parse(data.updated)))) &&
+    (data.featured === undefined || typeof data.featured === "boolean")
   );
 }
 
@@ -43,6 +51,7 @@ function formatDate(date: string) {
     month: "short",
     day: "2-digit",
     year: "numeric",
+    timeZone: "UTC",
   }).format(new Date(date));
 }
 
@@ -66,13 +75,32 @@ function getSlugFromFile(filePath: string) {
 }
 
 function normalizeSlug(slug: string | string[]) {
-  const segments = (Array.isArray(slug) ? slug : slug.split("/")).filter(Boolean);
+  const rawSegments = (Array.isArray(slug) ? slug : slug.split("/")).filter(Boolean);
+  const segments: string[] = [];
+
+  for (const segment of rawSegments) {
+    const decoded = decodeRouteSegment(segment);
+
+    if (!decoded || decoded.includes("/") || decoded.includes("\\")) {
+      return null;
+    }
+
+    segments.push(decoded);
+  }
 
   if (segments.length === 0 || segments.some((segment) => segment === "." || segment === "..")) {
     return null;
   }
 
   return segments.join("/");
+}
+
+export function decodeRouteSegment(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
 }
 
 export function getPostPath(slug: string) {
@@ -96,6 +124,7 @@ export function getAllPosts(): PostMeta[] {
       return {
         ...data,
         tags: data.tags ?? [],
+        lang: data.lang ?? "zh",
         slug: getSlugFromFile(filePath),
         formattedDate: formatDate(data.date),
         readingTime: readingTime(content).text,
@@ -128,6 +157,7 @@ export function getPostBySlug(slug: string | string[]): Post | null {
   return {
     ...data,
     tags: data.tags ?? [],
+    lang: data.lang ?? "zh",
     slug: normalizedSlug,
     content,
     formattedDate: formatDate(data.date),

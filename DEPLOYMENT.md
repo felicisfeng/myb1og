@@ -1,353 +1,157 @@
-# 部署说明
+# 部署与运营说明
 
-本文档基于当前项目结构编写，适用于这个 Next.js App Router + Tailwind CSS + MDX 个人博客。
+这个站点采用 Next.js App Router，但生产结果是纯静态文件。推荐架构是：
 
-## 项目概况
+```text
+访客 / 搜索引擎 / RSS 阅读器
+              |
+       Vercel + 自定义域名
+              |
+       静态 HTML / CSS / JS
 
-- 框架：Next.js App Router
-- 包管理器：pnpm
-- 内容目录：`content/writing/*.mdx`
-- 站点配置：`lib/site.ts`
-- 生产构建命令：`pnpm build`
-- 生产启动命令：`pnpm start`
-
-上线前建议先修改：
-
-```ts
-// lib/site.ts
-export const siteConfig = {
-  name: "myb1og",
-  author: "Ziya",
-  url: "https://你的正式域名",
-  description: "A quiet bilingual notebook for essays, code, and inward weather.",
-  intro: "一个安静的个人博客，记录技术、阅读，以及穿过日常的细小光线。",
-};
+2 核 4G 云服务器（独立）
+  Network/SRE Lab、监控、日志、自动化和实验项目
 ```
 
-`siteConfig.url` 会影响 canonical URL、Open Graph、`sitemap.xml` 和 `robots.txt`。
+这样公开站点稳定且几乎免维护，云服务器则成为作品的一部分，而不是主页的单点故障。
 
-## 本地发布前检查
+## 1. 上线前配置
+
+本地复制环境变量模板：
 
 ```bash
-pnpm install
+cp .env.example .env.local
+```
+
+推荐填写：
+
+```dotenv
+NEXT_PUBLIC_SITE_URL=https://your-domain.example
+NEXT_PUBLIC_BUTTONDOWN_USERNAME=your-buttondown-username
+NEXT_PUBLIC_CONTACT_EMAIL=you@example.com
+NEXT_PUBLIC_RESUME_URL=https://your-domain.example/resume.pdf
+NEXT_PUBLIC_LINKEDIN_URL=https://www.linkedin.com/in/your-name
+```
+
+- `NEXT_PUBLIC_SITE_URL`：决定 canonical、RSS、sitemap 和分享链接，正式域名确定后必须配置。
+- `NEXT_PUBLIC_BUTTONDOWN_USERNAME`：配置后订阅表单直接提交到 Buttondown；不配置时页面只展示 RSS。
+- 其余三项可选，缺失时对应链接自动隐藏。
+
+不要把 `.env.local` 提交进 Git。所有 `NEXT_PUBLIC_` 值都会出现在浏览器可访问的构建结果里，所以这里只能放公开信息。
+
+## 2. 发布前验证
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
 pnpm build
 pnpm start
 ```
 
-然后访问：
+浏览 `http://localhost:3000`，重点检查：
 
-```text
-http://localhost:3000
-```
+- 中文与英文首页、About、Work、Newsletter
+- `/rss.xml`、`/sitemap.xml`、`/robots.txt`
+- 一篇中文文章、一篇英文文章和含中文名称的标签页
+- 分享卡片、邮箱、简历、GitHub 和 LinkedIn 链接
 
-如果只想做类型检查：
+## 3. 部署到 Vercel（推荐）
 
-```bash
-./node_modules/.bin/tsc --noEmit
-```
+### 通过 Git 自动部署
 
-## 部署到 Vercel
+1. 将仓库推送到 GitHub。
+2. 在 Vercel 选择 **Add New Project** 并导入仓库。
+3. Framework Preset 使用 **Next.js**。
+4. Install Command 使用 `pnpm install --frozen-lockfile`，Build Command 使用 `pnpm build`。
+5. 在 Project Settings → Environment Variables 添加上面的公开配置。
+6. 部署并绑定自定义域名。
+7. 把正式域名同时写入 `NEXT_PUBLIC_SITE_URL`，重新部署一次。
 
-Vercel 是本项目最推荐的部署方式。原因是 Vercel 对 Next.js 支持最完整，默认支持 App Router、静态预渲染、路由、图片优化、缓存和自动 HTTPS，维护成本最低。
+项目中的 `vercel.json` 已配置基础安全响应头。构建使用 `output: "export"`，Vercel 会发布静态结果，不需要常驻 Node.js 进程。
 
-### 方式一：Git 仓库自动部署
-
-1. 将项目推送到 GitHub、GitLab 或 Bitbucket。
-2. 登录 Vercel。
-3. 点击 `Add New Project`，导入该仓库。
-4. Framework Preset 选择 `Next.js`。
-5. Root Directory 保持项目根目录。
-6. Build and Output Settings 通常保持默认：
-   - Install Command：`pnpm install`
-   - Build Command：`pnpm build`
-   - Output Directory：留空，使用 Next.js 默认输出
-7. 点击 Deploy。
-
-部署完成后，在 Vercel 项目设置里绑定自定义域名。绑定域名后，记得把 `lib/site.ts` 中的 `siteConfig.url` 改成正式域名并重新部署。
-
-### 方式二：Vercel CLI 部署
-
-安装并登录：
+### 通过 CLI
 
 ```bash
 pnpm dlx vercel login
-```
-
-预览部署：
-
-```bash
 pnpm dlx vercel
-```
-
-生产部署：
-
-```bash
 pnpm dlx vercel --prod
 ```
 
-### Vercel 注意事项
+首次运行会要求关联 Vercel 项目。生产部署前仍应在 Vercel 后台配置环境变量和域名。
 
-- 本项目目前不需要环境变量。
-- 每次新增或修改 `content/writing/*.mdx` 后，需要重新部署。
-- `app/sitemap.ts` 会自动根据文章生成 sitemap。
-- 如果绑定了正式域名，一定同步更新 `lib/site.ts` 的 `url`。
+## 4. Newsletter 与 RSS
 
-## 部署到云主机
+RSS 无需账号：部署后地址为 `https://你的域名/rss.xml`。
 
-云主机适合你想完全掌控服务器、日志、Nginx、证书和发布流程的情况。推荐使用 Ubuntu 22.04/24.04 + Node.js 20 LTS 或更高版本。
+Newsletter 推荐按下面顺序启用：
 
-### 1. 准备服务器环境
+1. 注册 Buttondown，并确定公开 username。
+2. 在 Vercel 添加 `NEXT_PUBLIC_BUTTONDOWN_USERNAME`。
+3. 重新部署，测试订阅、确认邮件和退订流程。
+4. 每月选择 3–5 篇新内容发送一次摘要；不要为追求频率降低内容质量。
 
-创建部署用户：
+订阅表单直接提交给 Buttondown，站点不运行数据库或自建邮件 API。隐私页已经说明这一数据流。
+
+## 5. 自定义域名与搜索收录
+
+域名生效后：
+
+1. 确认 `NEXT_PUBLIC_SITE_URL` 与浏览器最终域名完全一致，包括是否使用 `www`。
+2. 在 Google Search Console 和 Bing Webmaster Tools 验证域名。
+3. 提交 `https://你的域名/sitemap.xml`。
+4. 用真实 URL 测试 Open Graph 分享卡片和 RSS。
+5. 保持稳定的文章 URL，不随意改文件路径；确需修改时在托管层添加重定向。
+
+## 6. 2 核 4G 服务器：作为 SRE Lab
+
+不建议把它作为公开主页的唯一生产环境。更有展示价值的做法是运行一套有明确边界的实验环境：
+
+- Caddy 或 Nginx 作为入口，自动 HTTPS
+- Docker Compose 承载 2–4 个小服务
+- Uptime Kuma 做可用性检查
+- Prometheus + Grafana 展示 CPU、内存、磁盘与服务指标
+- Loki + Grafana Alloy（或其他受支持采集器）集中日志
+- Ansible 或脚本完成可重复部署
+- GitHub Actions 只部署实验项目，不直接持有 root 权限
+- 定期备份配置并做一次可恢复性演练
+
+2 核 4G 的资源有限。先从 Caddy/Nginx、Uptime Kuma、node_exporter、一个示例应用开始，再按实际余量加入 Grafana 和日志系统。将仪表盘截图脱敏后写成案例，说明目标、约束、监控信号、故障和改进，而不是公开 IP、内网结构、真实资产编号或公司数据。
+
+## 7. 静态文件也可以部署到云服务器
+
+如果以后希望练习自己的发布链路，可以让 Nginx 直接提供 `out/`，无需运行 `pnpm start`：
 
 ```bash
-sudo adduser deploy
-sudo usermod -aG sudo deploy
-```
-
-安装 Node.js 后启用 pnpm：
-
-```bash
-corepack enable
-corepack prepare pnpm@latest --activate
-```
-
-确认版本：
-
-```bash
-node -v
-pnpm -v
-```
-
-### 2. 拉取代码并构建
-
-```bash
-sudo mkdir -p /var/www/myb1og
-sudo chown -R deploy:deploy /var/www/myb1og
-cd /var/www/myb1og
-git clone <你的仓库地址> .
 pnpm install --frozen-lockfile
 pnpm build
+rsync -av --delete out/ deploy@server:/var/www/ziya-site/
 ```
 
-生产启动测试：
-
-```bash
-PORT=3000 pnpm start
-```
-
-访问：
-
-```text
-http://服务器IP:3000
-```
-
-### 3. 使用 systemd 托管进程
-
-创建服务文件：
-
-```bash
-sudo nano /etc/systemd/system/myb1og.service
-```
-
-写入：
-
-```ini
-[Unit]
-Description=myb1og Next.js blog
-After=network.target
-
-[Service]
-Type=simple
-User=deploy
-WorkingDirectory=/var/www/myb1og
-Environment=NODE_ENV=production
-Environment=PORT=3000
-ExecStart=/usr/bin/bash -lc 'pnpm start'
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-启动并设置开机自启：
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable myb1og
-sudo systemctl start myb1og
-sudo systemctl status myb1og
-```
-
-查看日志：
-
-```bash
-journalctl -u myb1og -f
-```
-
-### 4. 使用 Nginx 反向代理
-
-安装 Nginx：
-
-```bash
-sudo apt update
-sudo apt install nginx
-```
-
-创建站点配置：
-
-```bash
-sudo nano /etc/nginx/sites-available/myb1og
-```
-
-示例配置：
+Nginx 示例：
 
 ```nginx
 server {
     listen 80;
-    server_name example.com www.example.com;
+    server_name your-domain.example;
+    root /var/www/ziya-site;
 
     location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
+        try_files $uri $uri.html $uri/ =404;
+    }
+
+    location = /404.html {
+        internal;
     }
 }
 ```
 
-启用配置：
+`rsync --delete` 会删除服务器目标目录中构建结果没有的文件，只应对专用的 `/var/www/ziya-site/` 目录使用。公开站点已经在 Vercel 稳定运行后，再把这条链路作为练习会更安全。
 
-```bash
-sudo ln -s /etc/nginx/sites-available/myb1og /etc/nginx/sites-enabled/myb1og
-sudo nginx -t
-sudo systemctl reload nginx
-```
+## 8. 内容发布节奏
 
-### 5. 配置 HTTPS
-
-使用 Certbot：
-
-```bash
-sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d example.com -d www.example.com
-```
-
-证书会自动续期，可以检查：
-
-```bash
-sudo systemctl status certbot.timer
-```
-
-### 6. 后续更新流程
-
-每次更新代码或文章后：
-
-```bash
-cd /var/www/myb1og
-git pull
-pnpm install --frozen-lockfile
-pnpm build
-sudo systemctl restart myb1og
-```
-
-确认服务：
-
-```bash
-curl -I http://127.0.0.1:3000
-curl -I https://example.com
-```
-
-## 可选：PM2 托管
-
-如果你更熟悉 PM2，也可以不用 systemd：
-
-```bash
-pnpm install --global pm2
-pm2 start "pnpm start" --name myb1og
-pm2 save
-pm2 startup
-```
-
-更新时：
-
-```bash
-git pull
-pnpm install --frozen-lockfile
-pnpm build
-pm2 restart myb1og
-```
-
-systemd 更贴近 Linux 原生服务管理；PM2 更适合习惯 Node.js 运维工具链的场景。
-
-## 可选：Docker 部署
-
-如果云主机上已有 Docker，可以使用容器化部署。当前项目没有内置 Dockerfile，可按需新增：
-
-```dockerfile
-FROM node:22-alpine AS deps
-WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
-
-FROM node:22-alpine AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-RUN corepack enable && pnpm build
-
-FROM node:22-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-ENV PORT=3000
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/content ./content
-COPY --from=builder /app/next.config.ts ./next.config.ts
-EXPOSE 3000
-CMD ["sh", "-lc", "corepack enable && pnpm start"]
-```
-
-构建并运行：
-
-```bash
-docker build -t myb1og .
-docker run -d --name myb1og -p 3000:3000 myb1og
-```
-
-生产环境仍建议在 Docker 前面放 Nginx 或云厂商负载均衡。
-
-## 常见问题
-
-### 修改文章后为什么线上没变化？
-
-文章来自 `content/writing/*.mdx`，属于构建期内容。修改文章后需要重新执行 `pnpm build` 并重新部署。
-
-### sitemap 里的域名不对？
-
-检查 `lib/site.ts` 的 `siteConfig.url`。
-
-### 云主机能不能直接暴露 3000 端口？
-
-不推荐。生产环境建议用 Nginx 或云厂商网关代理到 `127.0.0.1:3000`。
-
-### 是否需要数据库？
-
-当前 MVP 不需要。文章、页面和 SEO 数据都来自本地文件与代码。
-
-### 是否需要配置环境变量？
-
-当前项目不需要。后续如果接入搜索、评论、订阅表单或分析服务，再添加 `.env.local` 和平台环境变量。
-
-## 参考链接
-
-- Vercel Next.js 平台说明：https://vercel.com/frameworks/nextjs
-- Next.js 自托管指南：https://nextjs.org/docs/app/guides/self-hosting
-- Next.js 生产检查建议：https://nextjs.org/docs/pages/guides/production-checklist
+- 首页与 Work：有真实进展时更新，不堆砌未完成项目。
+- 深度文章：每月 1–2 篇，优先写问题、判断、实施和复盘。
+- Newsletter：每月一次摘要，链接回站内原文。
+- 企业案例：始终匿名化；上线前检查截图、文件名、EXIF、域名、IP、人员姓名和业务数据。
+- 每季度检查一次断链、过期简历、依赖安全更新和 RSS 是否正常。

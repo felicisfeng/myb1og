@@ -28,6 +28,10 @@ const config: Config = {
         },
         moss: "#6f7b63",
         clay: "#a37d66",
+        signal: {
+          DEFAULT: "#245da8",
+          soft: "#72a7ea",
+        },
       },
       fontFamily: {
         sans: [

@@ -10,7 +10,7 @@ export const MdxComponents = {
       <a
         href={href}
         target={isExternal ? "_blank" : undefined}
-        rel={isExternal ? "noreferrer" : undefined}
+        rel={isExternal ? "noopener noreferrer" : undefined}
         {...props}
       >
         {children}

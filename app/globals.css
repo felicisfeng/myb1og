@@ -31,12 +31,39 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+.ops-grid {
+  background-image:
+    linear-gradient(rgba(36, 93, 168, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(36, 93, 168, 0.08) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size: 2rem 2rem;
+}
+
+.dark .ops-grid {
+  background-image:
+    linear-gradient(rgba(114, 167, 234, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(114, 167, 234, 0.08) 1px, transparent 1px);
+}
+
 ::selection {
   background: rgba(111, 123, 99, 0.22);
 }
 
 .dark ::selection {
   background: rgba(170, 163, 150, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer utilities {

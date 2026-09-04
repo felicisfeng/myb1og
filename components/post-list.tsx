@@ -15,7 +15,7 @@ export function PostList({ posts }: PostListProps) {
             </span>
             <div>
               <Link href={getPostPath(post.slug)} className="group">
-                <h3 className="text-balance text-2xl font-normal leading-snug text-paper-ink transition-colors duration-300 ease-quiet group-hover:text-moss sm:text-3xl dark:text-night-ink dark:group-hover:text-night-soft">
+                <h3 className="text-balance text-2xl font-normal leading-snug text-paper-ink transition-colors duration-300 ease-quiet group-hover:text-signal sm:text-3xl dark:text-night-ink dark:group-hover:text-signal-soft">
                   {post.title}
                 </h3>
               </Link>
@@ -23,7 +23,7 @@ export function PostList({ posts }: PostListProps) {
                 {post.description}
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-paper-soft dark:text-night-soft">
-                <span>{post.category} · {post.readingTime}</span>
+                <span>{post.category} · {post.readingTime} · {post.lang === "en" ? "EN" : "中文"}</span>
                 {post.tags.map((tag) => (
                   <Link
                     key={tag}
